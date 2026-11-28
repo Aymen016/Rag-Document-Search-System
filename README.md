@@ -5,6 +5,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![ChromaDB](https://img.shields.io/badge/Vector%20Store-ChromaDB-6A4EE0)](https://www.trychroma.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/Aymen016/Rag-Document-Search-System/actions/workflows/ci.yml/badge.svg)](https://github.com/Aymen016/Rag-Document-Search-System/actions/workflows/ci.yml)
 
 A chat interface for querying messy real-world technical documentation —
 mixed PDFs, Markdown, and wikis — with a **source citation on every answer**
