@@ -1,203 +1,293 @@
 """
-Evaluation harness (Phase 7 of the plan) — this is the part that separates
-this project from a tutorial RAG demo. Measures retrieval and generation
-*separately*, and reproduces the plan's progression table:
+Evaluation harness. Measures retrieval and generation separately and
+reproduces the progression table: vector-only -> hybrid (BM25 + vector, RRF)
+-> hybrid + cross-encoder rerank.
 
-    vector-only baseline -> hybrid (BM25 + vector) -> hybrid + rerank
+Reproduce from scratch:
+    python scripts/fetch_corpus.py          # pinned Kubernetes docs subset
+    python -m ingest.pipeline               # parse + chunk
+    python -m retrieval.search --build      # embeddings + BM25 index
+    python -m eval.validate_testset         # gold labels match the corpus
+    python -m eval.run_eval --no-generation # retrieval only, no API key needed
+    python -m eval.run_eval                 # full run (needs an LLM key in .env)
 
-Run it:
-    python -m eval.run_eval                       # full progression, all stages
-    python -m eval.run_eval --stage reranked       # just the final stage
-    python -m eval.run_eval --testset path/to.json
-
-Writes eval/results.json (per-question + per-stage summary) and prints the
-same table to stdout — paste it straight into the README per the plan's
-write-up checklist.
-
-NOTE: the correctness/citation-accuracy checks here are deliberately simple
-(keyword overlap, substring match) so they run for free with no extra API
-calls. Swap in an LLM-as-judge call or `ragas` for less brittle scoring once
-you've got the basics working — see the _answer_correctness docstring.
+Writes eval/results.json (per question) and eval/results.md (tables to paste
+into the README). Every stage is scored on the same top-K chunk cutoff so the
+stages are comparable.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
-from generation.answer import answer_once
-from generation.llm_client import get_llm_client
-from retrieval.rerank import get_reranker
-from retrieval.search import HybridRetriever
+from eval import metrics
 
 STAGES = {
     "vector_only": {"use_vector": True, "use_bm25": False, "rerank": False},
     "hybrid": {"use_vector": True, "use_bm25": True, "rerank": False},
     "reranked": {"use_vector": True, "use_bm25": True, "rerank": True},
 }
+SCORE_K = 10  # every stage is ranked and scored on its top-10 chunks
 
 
 def _load_testset(path: Path) -> list[dict]:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return data["questions"]
+    return json.loads(path.read_text(encoding="utf-8"))["questions"]
 
 
-def _reciprocal_rank(gold_substrings: list[str], ranked_chunks: list[dict]) -> tuple[int, float]:
-    """Returns (recall_hit, reciprocal_rank). With no gold substrings (an
-    unanswerable question has none by design), both are 0 — retrieval isn't
-    scored on those, only refusal is."""
-    if not gold_substrings:
-        return 0, 0.0
-    for rank, chunk in enumerate(ranked_chunks, start=1):
-        source = chunk.get("source_path", "")
-        if any(sub in source for sub in gold_substrings):
-            return 1, 1.0 / rank
-    return 0, 0.0
+def _ms(seconds: float) -> float:
+    return round(seconds * 1000, 1)
 
 
-def _answer_correctness(gold_keywords: list[str], answer_text: str) -> bool:
-    """Crude, free stand-in for LLM-as-judge: every gold keyword must appear
-    (case-insensitive) somewhere in the answer. Good enough to catch a
-    completely wrong or empty answer; not good enough to catch subtle
-    factual errors — note that honestly in your README rather than
-    overselling this number."""
-    if not gold_keywords:
-        return True
-    text_l = answer_text.lower()
-    return all(kw.lower() in text_l for kw in gold_keywords)
+def _git_sha() -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+        )
+        return out.stdout.strip()
+    except Exception:
+        return None
 
 
-def evaluate_stage(stage_name: str, questions: list[dict], top_k_retrieval: int, top_k_rerank: int) -> dict:
-    stage_cfg = STAGES[stage_name]
-    retriever = HybridRetriever()
-    reranker = get_reranker() if stage_cfg["rerank"] else None
-    llm_client = get_llm_client()
+def _answer_with_retry(question: str, retriever, reranker, llm_client, tries: int = 3) -> dict:
+    from generation.answer import answer_once
 
-    per_question = []
+    last_error = None
+    for attempt in range(tries):
+        try:
+            return answer_once(question, retriever, reranker, llm_client)
+        except Exception as exc:  # rate limits, transient API errors
+            last_error = exc
+            time.sleep(2 ** (attempt + 1))
+    return {"error": f"{type(last_error).__name__}: {last_error}", "text": "", "refused": False}
+
+
+def evaluate_stage(
+    stage_name: str,
+    questions: list[dict],
+    retriever,
+    reranker,
+    llm_client,
+    top_k_retrieval: int,
+    generate: bool,
+    sleep_s: float,
+) -> dict:
+    cfg = STAGES[stage_name]
+    rows = []
     for q in questions:
+        t0 = time.perf_counter()
         candidates = retriever.search(
             q["question"],
             top_k=top_k_retrieval,
-            use_vector=stage_cfg["use_vector"],
-            use_bm25=stage_cfg["use_bm25"],
+            use_vector=cfg["use_vector"],
+            use_bm25=cfg["use_bm25"],
         )
-        ranked_for_scoring = candidates
-        if stage_cfg["rerank"]:
-            ranked_for_scoring = reranker.rerank(q["question"], candidates, top_k=top_k_rerank)
+        ranked = candidates
+        if cfg["rerank"]:
+            ranked = reranker.rerank(q["question"], candidates, top_k=SCORE_K)
+        retrieval_s = time.perf_counter() - t0
 
-        recall_hit, rr = _reciprocal_rank(q["gold_source_substrings"], ranked_for_scoring)
-
-        # Generation is only run once per question (on the final "reranked"
-        # stage) since it's the expensive/paid part — retrieval-only stages
-        # (vector_only, hybrid) just measure Recall@k / MRR.
-        result_row = {
+        gold = q["gold_source_substrings"]
+        row = {
             "id": q["id"],
             "category": q["category"],
-            "recall_hit": recall_hit,
-            "reciprocal_rank": rr,
+            "expected_answerable": q["expected_answerable"],
+            "retrieval_ms": _ms(retrieval_s),
+            "top_sources": [
+                metrics.normalize_source(c.get("source_path", "")) for c in ranked[:5]
+            ],
         }
-
-        if stage_cfg["rerank"]:
-            answer = answer_once(q["question"], retriever, reranker, llm_client)
-            correctness = _answer_correctness(q["gold_answer_keywords"], answer["text"])
-            citation_ids = [c["id"] for c in answer.get("citations", [])]
-            hallucinated = answer.get("hallucinated_ids", [])
-            citation_accuracy = (
-                1.0 if citation_ids and not hallucinated else (0.0 if citation_ids else None)
-            )
-            correct_refusal = (
-                answer["refused"] if not q["expected_answerable"] else not answer["refused"]
-            )
-            result_row.update(
+        if q["expected_answerable"]:
+            row.update(
                 {
-                    "answer": answer["text"],
-                    "refused": answer["refused"],
-                    "expected_answerable": q["expected_answerable"],
-                    "correct_refusal_behavior": correct_refusal,
-                    "answer_correctness": correctness,
-                    "citation_accuracy": citation_accuracy,
-                    "hallucinated_citation_ids": hallucinated,
+                    "recall_at_5": metrics.recall_at_k(ranked, gold, 5),
+                    "recall_at_10": metrics.recall_at_k(ranked, gold, SCORE_K),
+                    "rr_at_10": metrics.reciprocal_rank(ranked, gold, SCORE_K),
+                    "ndcg_at_10": metrics.ndcg_at_k(ranked, gold, SCORE_K),
                 }
             )
 
-        per_question.append(result_row)
+        if generate and cfg["rerank"]:
+            t1 = time.perf_counter()
+            answer = _answer_with_retry(q["question"], retriever, reranker, llm_client)
+            total_s = time.perf_counter() - t1
+            if sleep_s:
+                time.sleep(sleep_s)
+            if "error" in answer:
+                row["error"] = answer["error"]
+            else:
+                refused = metrics.is_refusal(answer)
+                cited = answer.get("citations", [])
+                hallucinated = answer.get("hallucinated_ids", [])
+                row.update(
+                    {
+                        "answer": answer["text"],
+                        "refused": refused,
+                        "answer_latency_ms": _ms(total_s),
+                        "n_citations": len(cited),
+                        "hallucinated_citation_ids": hallucinated,
+                    }
+                )
+                if q["expected_answerable"]:
+                    row["answer_correct"] = (not refused) and metrics.keywords_present(
+                        q["gold_answer_keywords"], answer["text"]
+                    )
+                    row["cites_gold_doc"] = any(
+                        metrics.is_relevant(c, gold) for c in cited
+                    )
+        rows.append(row)
 
-    n = len(per_question)
+    return {"summary": _summarize(stage_name, rows, generate and cfg["rerank"]), "per_question": rows}
+
+
+def _mean(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def _summarize(stage_name: str, rows: list[dict], has_generation: bool) -> dict:
+    ans = [r for r in rows if r["expected_answerable"]]
+    retr_ms = [r["retrieval_ms"] for r in rows]
     summary = {
         "stage": stage_name,
-        "n_questions": n,
-        "recall_at_k": sum(r["recall_hit"] for r in per_question) / n if n else 0.0,
-        "mrr": sum(r["reciprocal_rank"] for r in per_question) / n if n else 0.0,
+        "n_questions": len(rows),
+        "n_answerable": len(ans),
+        "recall_at_5": _mean([r["recall_at_5"] for r in ans]),
+        "recall_at_10": _mean([r["recall_at_10"] for r in ans]),
+        "mrr_at_10": _mean([r["rr_at_10"] for r in ans]),
+        "ndcg_at_10": _mean([r["ndcg_at_10"] for r in ans]),
+        "retrieval_ms_p50": metrics.percentile(retr_ms, 50),
+        "retrieval_ms_p95": metrics.percentile(retr_ms, 95),
+        "by_category_recall_at_5": {
+            cat: _mean([r["recall_at_5"] for r in ans if r["category"] == cat])
+            for cat in sorted({r["category"] for r in ans})
+        },
     }
-    if stage_cfg["rerank"]:
-        answerable = [r for r in per_question if r.get("expected_answerable")]
-        unanswerable = [r for r in per_question if r.get("expected_answerable") is False]
-        cited_rows = [r for r in per_question if r.get("citation_accuracy") is not None]
+    if has_generation:
+        done = [r for r in rows if "error" not in r and "answer" in r]
+        ans_done = [r for r in done if r["expected_answerable"]]
+        cited_rows = [r for r in done if r["n_citations"] > 0 or r["hallucinated_citation_ids"]]
+        lat = [r["answer_latency_ms"] for r in done]
         summary.update(
             {
-                "answer_correctness": (
-                    sum(r["answer_correctness"] for r in answerable) / len(answerable)
-                    if answerable
-                    else None
+                "n_generation_errors": sum(1 for r in rows if "error" in r),
+                "answer_correctness": _mean([float(r["answer_correct"]) for r in ans_done]),
+                "cites_gold_doc_rate": _mean([float(r["cites_gold_doc"]) for r in ans_done]),
+                "citation_error_rate": _mean(
+                    [float(bool(r["hallucinated_citation_ids"])) for r in cited_rows]
                 ),
-                "citation_accuracy": (
-                    sum(r["citation_accuracy"] for r in cited_rows) / len(cited_rows)
-                    if cited_rows
-                    else None
-                ),
-                "refusal_accuracy_unanswerable": (
-                    sum(r["correct_refusal_behavior"] for r in unanswerable) / len(unanswerable)
-                    if unanswerable
-                    else None
-                ),
-                "refusal_accuracy_answerable": (
-                    sum(r["correct_refusal_behavior"] for r in answerable) / len(answerable)
-                    if answerable
-                    else None
-                ),
+                "answer_latency_ms_p50": metrics.percentile(lat, 50),
+                "answer_latency_ms_p95": metrics.percentile(lat, 95),
+                **metrics.refusal_summary(done),
             }
         )
+    return summary
 
-    return {"summary": summary, "per_question": per_question}
+
+def _fmt(v, pct=False, ms=False):
+    if v is None:
+        return "-"
+    if ms:
+        return f"{v:.0f}"
+    return f"{v:.2f}" if not pct else f"{v * 100:.0f}%"
 
 
-def print_progression_table(stage_results: dict[str, dict]) -> None:
-    print("\n=== Retrieval/Generation progression ===")
-    print(f"{'stage':<12} {'recall@k':>9} {'mrr':>7} {'ans_correct':>12} {'cite_acc':>9} {'refusal_acc':>12}")
-    for name, res in stage_results.items():
+def render_markdown(results: dict, meta: dict) -> str:
+    out = [
+        f"_{meta['n_questions']} questions ({meta['n_answerable']} answerable, "
+        f"{meta['n_unanswerable']} unanswerable) over {meta['n_chunks']} chunks. "
+        f"Embeddings `{meta['embedding_model']}`, reranker `{meta['rerank_model']}`. "
+        f"Run {meta['date']} at commit `{meta['git_sha']}`._",
+        "",
+        "**Retrieval** (answerable questions, top-10 chunks, document-level labels)",
+        "",
+        "| Stage | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Retrieval p50 (ms) | p95 (ms) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name, res in results.items():
         s = res["summary"]
-
-        def fmt(v):
-            return f"{v:.2f}" if isinstance(v, (int, float)) else "-"
-
-        refusal = s.get("refusal_accuracy_unanswerable")
-        print(
-            f"{name:<12} {fmt(s['recall_at_k']):>9} {fmt(s['mrr']):>7} "
-            f"{fmt(s.get('answer_correctness')):>12} {fmt(s.get('citation_accuracy')):>9} "
-            f"{fmt(refusal):>12}"
+        out.append(
+            f"| {name} | {_fmt(s['recall_at_5'])} | {_fmt(s['recall_at_10'])} | "
+            f"{_fmt(s['mrr_at_10'])} | {_fmt(s['ndcg_at_10'])} | "
+            f"{_fmt(s['retrieval_ms_p50'], ms=True)} | {_fmt(s['retrieval_ms_p95'], ms=True)} |"
         )
-    print("==========================================\n")
+    final = results.get("reranked", {}).get("summary", {})
+    if "answer_correctness" in final:
+        out += [
+            "",
+            f"**Generation** (stage `reranked`, model `{meta['llm_model']}`)",
+            "",
+            "| Metric | Value |",
+            "|---|---|",
+            f"| Answer correctness (keyword match, answerable) | {_fmt(final['answer_correctness'], pct=True)} |",
+            f"| Answers citing a gold document | {_fmt(final['cites_gold_doc_rate'], pct=True)} |",
+            f"| Citation error rate (cites a chunk that was not sent) | {_fmt(final['citation_error_rate'], pct=True)} |",
+            f"| Refusal precision | {_fmt(final['refusal_precision'], pct=True)} |",
+            f"| Refusal recall (unanswerable questions refused) | {_fmt(final['refusal_recall'], pct=True)} |",
+            f"| False refusal rate (answerable questions refused) | {_fmt(final['false_refusal_rate'], pct=True)} |",
+            f"| End-to-end latency p50 / p95 (ms) | {_fmt(final['answer_latency_ms_p50'], ms=True)} / {_fmt(final['answer_latency_ms_p95'], ms=True)} |",
+            f"| Generation errors | {final['n_generation_errors']} |",
+        ]
+    return "\n".join(out) + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--testset", default="eval/testset.json")
+    parser.add_argument("--stage", choices=list(STAGES) + ["all"], default="all")
+    parser.add_argument("--top-k-retrieval", type=int, default=25)
+    parser.add_argument("--out", default="eval/results.json")
+    parser.add_argument("--md-out", default="eval/results.md")
+    parser.add_argument("--no-generation", action="store_true", help="retrieval metrics only; no LLM key needed")
+    parser.add_argument("--limit", type=int, default=0, help="only the first N questions (smoke test)")
+    parser.add_argument("--sleep", type=float, default=0.0, help="seconds to wait between LLM calls (rate limits)")
+    args = parser.parse_args()
+
+    import config
+    from generation.llm_client import get_llm_client
+    from retrieval.rerank import get_reranker
+    from retrieval.search import HybridRetriever
+
+    questions = _load_testset(Path(args.testset))
+    if args.limit:
+        questions = questions[: args.limit]
+    stages = list(STAGES) if args.stage == "all" else [args.stage]
+
+    retriever = HybridRetriever()
+    reranker = get_reranker()
+    generate = not args.no_generation
+    llm_client = get_llm_client() if generate else None
+
+    results = {}
+    for name in stages:
+        print(f"Running stage: {name} ...")
+        results[name] = evaluate_stage(
+            name, questions, retriever, reranker, llm_client,
+            args.top_k_retrieval, generate, args.sleep,
+        )
+
+    meta = {
+        "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "git_sha": _git_sha(),
+        "n_questions": len(questions),
+        "n_answerable": sum(q["expected_answerable"] for q in questions),
+        "n_unanswerable": sum(not q["expected_answerable"] for q in questions),
+        "n_chunks": len(retriever._bm25_ids),
+        "embedding_model": config.LOCAL_EMBEDDING_MODEL,
+        "rerank_model": config.LOCAL_RERANK_MODEL,
+        "llm_model": config.GROQ_MODEL if config.LLM_PROVIDER == "groq" else config.LLM_PROVIDER,
+        "confidence_threshold": config.CONFIDENCE_THRESHOLD,
+    }
+    Path(args.out).write_text(
+        json.dumps({"meta": meta, "stages": results}, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    md = render_markdown(results, meta)
+    Path(args.md_out).write_text(md, encoding="utf-8")
+    print(f"Wrote {args.out} and {args.md_out}\n")
+    print(md)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--testset", type=str, default="eval/testset.json")
-    parser.add_argument("--stage", choices=list(STAGES) + ["all"], default="all")
-    parser.add_argument("--top-k-retrieval", type=int, default=25)
-    parser.add_argument("--top-k-rerank", type=int, default=5)
-    parser.add_argument("--out", type=str, default="eval/results.json")
-    args = parser.parse_args()
-
-    questions = _load_testset(Path(args.testset))
-    stages_to_run = list(STAGES) if args.stage == "all" else [args.stage]
-
-    all_results = {}
-    for stage_name in stages_to_run:
-        print(f"Running stage: {stage_name} ...")
-        all_results[stage_name] = evaluate_stage(
-            stage_name, questions, args.top_k_retrieval, args.top_k_rerank
-        )
-
-    Path(args.out).write_text(json.dumps(all_results, indent=2))
-    print(f"Wrote detailed results to {args.out}")
-    print_progression_table(all_results)
+    main()

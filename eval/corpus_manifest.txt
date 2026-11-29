@@ -1,0 +1,28 @@
+# Kubernetes docs pages used as the evaluation corpus (paths under content/en/docs/).
+# Pinned to kubernetes/website commit ebc3c45d591d260fa98b9ba89def337d8a8cd672.
+# Fetch with: python scripts/fetch_corpus.py
+concepts/configuration/configmap.md
+concepts/configuration/manage-resources-containers.md
+concepts/configuration/secret.md
+concepts/containers/images.md
+concepts/policy/resource-quotas.md
+concepts/scheduling-eviction/assign-pod-node.md
+concepts/scheduling-eviction/node-pressure-eviction.md
+concepts/scheduling-eviction/taint-and-toleration.md
+concepts/services-networking/ingress.md
+concepts/services-networking/network-policies.md
+concepts/services-networking/service.md
+concepts/storage/persistent-volumes.md
+concepts/workloads/autoscaling/horizontal-pod-autoscale.md
+concepts/workloads/controllers/cron-jobs.md
+concepts/workloads/controllers/daemonset.md
+concepts/workloads/controllers/deployment.md
+concepts/workloads/controllers/job.md
+concepts/workloads/controllers/replicaset.md
+concepts/workloads/controllers/statefulset.md
+concepts/workloads/pods/disruptions.md
+concepts/workloads/pods/init-containers.md
+concepts/workloads/pods/pod-lifecycle.md
+tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md
+tasks/debug/debug-application/debug-pods.md
+tasks/debug/debug-application/debug-running-pod.md
