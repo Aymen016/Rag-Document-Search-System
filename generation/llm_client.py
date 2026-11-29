@@ -5,7 +5,9 @@ up at https://console.groq.com/keys. Swap LLM_PROVIDER in .env to "gemini"
 (also free-tier), or "openai"/"anthropic" if you add a paid key.
 
 Everything downstream (generation/answer.py) only calls .stream(messages),
-so it doesn't care which provider is behind it.
+so it doesn't care which provider is behind it. After a stream finishes,
+.last_usage holds the token counts the provider reported for that call (or
+None if it reported none); eval/run_eval.py turns them into cost per query.
 """
 from __future__ import annotations
 
@@ -15,6 +17,8 @@ import config
 
 
 class LLMClient:
+    last_usage: dict | None = None  # {"input_tokens": int, "output_tokens": int}
+
     def stream(self, messages: list[dict], temperature: float = 0.0) -> Iterator[str]:
         """Yields text chunks as they arrive."""
         raise NotImplementedError
@@ -42,8 +46,15 @@ class GroqClient(LLMClient):
             temperature=temperature,
             stream=True,
         )
+        self.last_usage = None
         for chunk in response:
-            delta = chunk.choices[0].delta.content
+            # Groq puts usage on the final chunk, under x_groq on older SDKs.
+            usage = getattr(chunk, "usage", None) or getattr(
+                getattr(chunk, "x_groq", None), "usage", None
+            )
+            if usage:
+                self.last_usage = _usage(usage.prompt_tokens, usage.completion_tokens)
+            delta = chunk.choices[0].delta.content if chunk.choices else None
             if delta:
                 yield delta
 
@@ -69,7 +80,11 @@ class GeminiClient(LLMClient):
             generation_config={"temperature": temperature},
             stream=True,
         )
+        self.last_usage = None
         for chunk in response:
+            meta = getattr(chunk, "usage_metadata", None)
+            if meta and meta.prompt_token_count:
+                self.last_usage = _usage(meta.prompt_token_count, meta.candidates_token_count)
             if chunk.text:
                 yield chunk.text
 
@@ -85,10 +100,18 @@ class OpenAIClient(LLMClient):
 
     def stream(self, messages, temperature: float = 0.0) -> Iterator[str]:
         response = self.client.chat.completions.create(
-            model=self.model, messages=messages, temperature=temperature, stream=True
+            model=self.model,
+            messages=messages,
+            temperature=temperature,
+            stream=True,
+            stream_options={"include_usage": True},
         )
+        self.last_usage = None
         for chunk in response:
-            delta = chunk.choices[0].delta.content
+            # The usage chunk comes last and has no choices.
+            if chunk.usage:
+                self.last_usage = _usage(chunk.usage.prompt_tokens, chunk.usage.completion_tokens)
+            delta = chunk.choices[0].delta.content if chunk.choices else None
             if delta:
                 yield delta
 
@@ -112,7 +135,14 @@ class AnthropicClient(LLMClient):
             temperature=temperature,
             max_tokens=1024,
         ) as stream:
+            self.last_usage = None
             yield from stream.text_stream
+            usage = stream.get_final_message().usage
+            self.last_usage = _usage(usage.input_tokens, usage.output_tokens)
+
+
+def _usage(input_tokens: int, output_tokens: int) -> dict:
+    return {"input_tokens": int(input_tokens or 0), "output_tokens": int(output_tokens or 0)}
 
 
 def get_llm_client() -> LLMClient:

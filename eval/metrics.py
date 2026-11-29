@@ -95,3 +95,12 @@ def refusal_summary(rows: list[dict]) -> dict:
         "n_unanswerable": unanswerable,
         "n_answerable": answerable,
     }
+
+
+def cost_usd(usage: dict | None, price_in_per_mtok: float, price_out_per_mtok: float) -> float | None:
+    """Dollar cost of one LLM call from its token usage; None if usage is unknown."""
+    if usage is None:
+        return None
+    return (
+        usage["input_tokens"] * price_in_per_mtok + usage["output_tokens"] * price_out_per_mtok
+    ) / 1_000_000

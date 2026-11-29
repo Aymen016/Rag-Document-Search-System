@@ -32,7 +32,9 @@ class LocalReranker(Reranker):
         if not candidates:
             return []
         pairs = [(query, c["text"]) for c in candidates]
-        scores = self.model.predict(pairs)
+        # Small batches keep peak memory low; 25 long pairs at once can run a
+        # low-RAM machine out of memory. Scores are the same either way.
+        scores = self.model.predict(pairs, batch_size=8)
         for c, s in zip(candidates, scores):
             c["rerank_score"] = float(s)
         candidates.sort(key=lambda c: c["rerank_score"], reverse=True)
