@@ -186,7 +186,7 @@ re-run steps 1–2 for you — no CLI needed.
 
 ## Getting data
 
-See [`data/README.md`](data/README.md) for exact download commands. Put real,
+See [`data/README.md`](data/README.md) for exact download commands. For the evaluation corpus, run `python scripts/fetch_corpus.py`. Put real,
 messy, multi-format docs in `data/raw/<source-name>/` (Kubernetes docs, AWS
 whitepaper PDFs, a Stack Exchange dump, etc.). **Don't** use a clean demo
 dataset — handling the mess is the point of the project.
@@ -215,22 +215,67 @@ most likely to touch:
 
 ## Evaluation
 
+The evaluation runs on a **pinned, reproducible corpus**: 25 pages of the
+Kubernetes docs (concepts, tasks and debugging guides) at a fixed
+`kubernetes/website` commit, listed in
+[`eval/corpus_manifest.txt`](eval/corpus_manifest.txt). The gold set in
+[`eval/testset.json`](eval/testset.json) has **144 questions** written against
+those pages: 128 answerable (simple facts, commands and config fields,
+multi-document questions, and symptom-style phrasing that avoids the docs'
+vocabulary) and **16 unanswerable**. Every answerable question lists the source
+file that contains the answer, keywords the answer must contain, and a verbatim
+evidence line for human review. Every unanswerable question lists terms
+verified to be absent from the corpus.
+
 ```bash
-# Fill in eval/testset.json with real questions about your real data first —
-# the shipped file is a 5-question template, not a real eval set.
-python -m eval.run_eval                    # all three stages
-python -m eval.run_eval --stage reranked   # just the final stage
-python -m eval.run_eval --testset path/to/other.json
+python scripts/fetch_corpus.py            # download the pinned corpus into data/raw/
+python -m ingest.pipeline                 # parse and chunk (25 files -> 744 chunks)
+python -m retrieval.search --build        # embeddings and BM25 index
+python -m eval.validate_testset           # check every gold label against the corpus
+python -m eval.run_eval --no-generation   # retrieval metrics only, no API key needed
+python -m eval.run_eval --sleep 2         # full run, needs an LLM key in .env
 ```
 
-Prints a progression table (vector-only → hybrid → reranked) and writes
-`eval/results.json`. Generation only runs on the `reranked` stage (it's the
-part that costs API calls), so that stage needs `GROQ_API_KEY` set. The
-retrieval-only stages measure Recall@k and MRR.
+`make corpus index validate eval-retrieval eval` runs the same steps.
 
-The correctness and citation checks are deliberately crude (keyword overlap,
-substring match) so the harness runs for free. Swap in an LLM-as-judge call or
-`ragas` in `eval/run_eval.py` once the basics work.
+The run writes `eval/results.json` (per question) and `eval/results.md`
+(tables to paste below). Three stages are compared on the same top-10 chunk
+cutoff: vector only, hybrid (BM25 + vector with RRF), and hybrid plus
+cross-encoder rerank.
+
+**Metrics**
+
+- **Recall@5, Recall@10**: share of answerable questions where a chunk from a
+  gold document is in the top 5 or top 10.
+- **MRR@10**: mean reciprocal rank of the first gold chunk.
+- **nDCG@10**: computed over the de-duplicated document ranking, so a document
+  is not rewarded once per chunk.
+- **Refusal precision, recall and false refusal rate**: a refusal is either the
+  confidence guardrail firing or the model saying it lacks the information.
+  Precision is the share of refusals that were on unanswerable questions;
+  recall is the share of unanswerable questions refused; false refusal rate is
+  the share of answerable questions refused.
+- **Citation error rate**: share of cited answers that cite a chunk that was
+  never sent to the model. **Answers citing a gold document** shows whether the
+  cited evidence is the right page.
+- **Latency**: retrieval p50 and p95 per stage, and end-to-end p50 and p95
+  (retrieval, rerank and generation) for the final stage.
+
+**Results**
+
+<!-- Paste eval/results.md here after running the full evaluation. -->
+_Not published yet. Run the commands above and paste `eval/results.md` here._
+
+**Limits of this evaluation**
+
+- Correctness is keyword matching, not semantic judging. It catches empty or
+  wrong answers but not subtle factual errors.
+- Relevance is labelled per document, not per passage, so Recall@k says the
+  right page was retrieved, not that the right paragraph was.
+- The corpus is Markdown only. The loaders also handle PDF, HTML, CSV and JSONL,
+  but those formats are not part of this evaluation.
+- Cost per query is not measured. The default stack is local retrieval plus one
+  hosted LLM call per answer.
 
 ## API reference
 

@@ -1,45 +1,2543 @@
 {
-  "_readme": "TEMPLATE — replace every question below once you've ingested real docs (Phase 1-2). Keep the category spread: simple factual, table_or_code, multi_hop, ambiguous, unanswerable. gold_source_substrings should each be a distinctive fragment of a real source_path/doc_title you expect the right chunk to come from — used for a lightweight Recall@k / MRR check without needing exact chunk IDs. gold_answer_keywords are a crude, free stand-in for LLM-as-judge correctness (all must appear, case-insensitive, in the generated answer) — swap in `ragas` or an LLM-judge call in run_eval.py if you want something less brittle.",
+  "_readme": "Gold set for the Kubernetes docs corpus pinned in eval/corpus_manifest.txt (kubernetes/website@ebc3c45d). Fetch it with `python scripts/fetch_corpus.py`, then check labels with `python -m eval.validate_testset`. Fields: gold_source_substrings = source files that contain the answer (document-level relevance); gold_answer_keywords = crude correctness check, all must appear in the answer, 'a|b' means either; gold_evidence = a verbatim line from the source supporting the answer, for human review; absent_terms (unanswerable only) = terms verified absent from the corpus. Categories: simple_factual, table_or_code, multi_hop, ambiguous, unanswerable.",
   "questions": [
     {
-      "id": "q1_simple_factual",
-      "question": "What does the ImagePullBackOff pod status mean?",
+      "id": "simple_factual_01",
+      "question": "What are the possible phases of a Pod?",
       "category": "simple_factual",
       "expected_answerable": true,
-      "gold_source_substrings": ["kubernetes-docs"],
-      "gold_answer_keywords": ["image", "pull"]
+      "gold_source_substrings": [
+        "concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "gold_answer_keywords": [
+        "Pending",
+        "Running",
+        "Succeeded",
+        "Failed"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/pod-lifecycle.md",
+          "text": "(`Failed` or `Succeeded` depending on the exit statuses of the pod containers)"
+        }
+      ]
     },
     {
-      "id": "q2_table_or_code",
-      "question": "How many replicas does the prod Deployment run, according to the manifest table?",
+      "id": "simple_factual_02",
+      "question": "What are the three possible states of a container in a Pod?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "gold_answer_keywords": [
+        "Waiting",
+        "Running",
+        "Terminated"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/pod-lifecycle.md",
+          "text": "There are three possible container states: `Waiting`, `Running`, and `Terminated`."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_01",
+      "question": "What values can the restartPolicy field take in a Pod spec?",
       "category": "table_or_code",
       "expected_answerable": true,
-      "gold_source_substrings": ["kubernetes-docs"],
-      "gold_answer_keywords": ["replicas"]
+      "gold_source_substrings": [
+        "concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "gold_answer_keywords": [
+        "Always",
+        "OnFailure",
+        "Never"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/pod-lifecycle.md",
+          "text": " a Pod has a `restartPolicy` field with possible values Always, OnFailure,"
+        }
+      ]
     },
     {
-      "id": "q3_multi_hop",
-      "question": "If a pod is stuck in ImagePullBackOff, what command should I run to see the underlying event, and what's the most common root cause?",
-      "category": "multi_hop",
+      "id": "simple_factual_03",
+      "question": "What is the default value of restartPolicy?",
+      "category": "simple_factual",
       "expected_answerable": true,
-      "gold_source_substrings": ["kubernetes-docs"],
-      "gold_answer_keywords": ["describe"]
+      "gold_source_substrings": [
+        "concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "gold_answer_keywords": [
+        "Always"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/pod-lifecycle.md",
+          "text": " a Pod has a `restartPolicy` field with possible values Always, OnFailure,"
+        }
+      ]
     },
     {
-      "id": "q4_ambiguous_phrasing",
-      "question": "My container won't start because the registry can't be reached — what's going on?",
+      "id": "simple_factual_04",
+      "question": "What is the default termination grace period for a Pod, in seconds?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "gold_answer_keywords": [
+        "30"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/pod-lifecycle.md",
+          "text": "d a term to terminate gracefully, which defaults to 30 seconds."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_05",
+      "question": "What is the maximum delay of the container restart back-off?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "gold_answer_keywords": [
+        "five minutes|5 minutes"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/pod-lifecycle.md",
+          "text": "ckoff delay (10s, 20s, 40s, …), that is capped at"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_06",
+      "question": "Which Pod condition shows that a Pod can serve requests and should be added to load balancing pools?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "gold_answer_keywords": [
+        "Ready"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/pod-lifecycle.md",
+          "text": "* All containers in the Pod are ready."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_07",
+      "question": "In what order do init containers run?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/init-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "sequen|order|one at a time"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/init-containers.md",
+          "text": "* Each init container must complete successfully before the next one starts."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_08",
+      "question": "What happens when an init container fails in a Pod whose restartPolicy is Always?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/init-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "restart|retr"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/init-containers.md",
+          "text": "`restartPolicy` OnFailure."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_09",
+      "question": "Do init containers support readiness probes?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/init-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "readiness"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/init-containers.md",
+          "text": "prohibits `readinessProbe` from being used because init containers cannot"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_10",
+      "question": "What is the difference between a voluntary and an involuntary disruption?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/disruptions.md"
+      ],
+      "gold_answer_keywords": [
+        "voluntary",
+        "involuntary"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/disruptions.md",
+          "text": "## Voluntary and involuntary disruptions"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_11",
+      "question": "Give examples of involuntary disruptions to a Pod.",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/pods/disruptions.md"
+      ],
+      "gold_answer_keywords": [
+        "hardware"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/pods/disruptions.md",
+          "text": "there is an unavoidable hardware or system software error."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_02",
+      "question": "What are the default maxSurge and maxUnavailable values for a Deployment rolling update?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "25%"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "RollingUpdateStrategy:  25% max unavailable, 25% max surge"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_03",
+      "question": "What kubectl command rolls a Deployment back to the previous revision?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "rollout undo"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "kubectl rollout undo deployment/nginx-deployment"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_04",
+      "question": "How do I check the status of a Deployment rollout?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "rollout status"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "2. To see the rollout status, run:"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_12",
+      "question": "How many old ReplicaSets does a Deployment keep by default?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "10"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "ollback to that revision of Deployment. By default, 10 old ReplicaSets will be kept, however its ideal value depends on the frequency and stability of new Deployments."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_13",
+      "question": "What strategy types can a Deployment use to replace old Pods?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "RollingUpdate",
+        "Recreate"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "`.spec.strategy.type` can be \"Recreate\" or \"RollingUpdate\". \"RollingUpdate\" is"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_05",
+      "question": "How do I scale a Deployment to 10 replicas with kubectl?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "kubectl scale"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "kubectl scale deployment/nginx-deployment --replicas=10"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_14",
+      "question": "What is the default value of progressDeadlineSeconds for a Deployment?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "600"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "retrying the Deployment. This defaults to 600."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_06",
+      "question": "How do I pause a Deployment rollout?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "rollout pause"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "kubectl rollout pause deployment/nginx-deployment"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous_01",
+      "question": "I pushed a bad image and my new pods are failing. How do I go back to the working version?",
       "category": "ambiguous",
       "expected_answerable": true,
-      "gold_source_substrings": ["kubernetes-docs"],
-      "gold_answer_keywords": ["image"]
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "rollout undo"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "kubectl rollout undo deployment/nginx-deployment"
+        }
+      ]
     },
     {
-      "id": "q5_unanswerable",
+      "id": "multi_hop_01",
+      "question": "Which command shows the revision history of a Deployment, and how do I roll back to a specific revision?",
+      "category": "multi_hop",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "rollout history",
+        "--to-revision"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "### Checking Rollout History of a Deployment"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_07",
+      "question": "How do I update the container image of a Deployment with kubectl?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md"
+      ],
+      "gold_answer_keywords": [
+        "set image"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "kubectl set image deployment/nginx-deployment nginx=nginx:1.161"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_15",
+      "question": "How are the Pods of a StatefulSet named?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/statefulset.md"
+      ],
+      "gold_answer_keywords": [
+        "ordinal"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/statefulset.md",
+          "text": "`.spec.ordinals.start + .spec.replicas - 1`."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_16",
+      "question": "What kind of Service does a StatefulSet need for stable network identity?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/statefulset.md"
+      ],
+      "gold_answer_keywords": [
+        "headless"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/statefulset.md",
+          "text": "* A Headless Service, named `nginx`, is used to control the network domain."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_17",
+      "question": "What are the two pod management policies of a StatefulSet?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/statefulset.md"
+      ],
+      "gold_answer_keywords": [
+        "OrderedReady",
+        "Parallel"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/statefulset.md",
+          "text": "#### Parallel Pod Management"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_18",
+      "question": "What is volumeClaimTemplates used for in a StatefulSet?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/statefulset.md"
+      ],
+      "gold_answer_keywords": [
+        "PersistentVolume"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/statefulset.md",
+          "text": "PersistentVolume Provisioner."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_08",
+      "question": "Which StatefulSet field controls whether PVCs are deleted when the StatefulSet is deleted or scaled down?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/statefulset.md"
+      ],
+      "gold_answer_keywords": [
+        "persistentVolumeClaimRetentionPolicy"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/statefulset.md",
+          "text": "persistentVolumeClaimRetentionPolicy:"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_19",
+      "question": "In what order are StatefulSet Pods terminated when it is scaled down?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/statefulset.md"
+      ],
+      "gold_answer_keywords": [
+        "reverse"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/statefulset.md",
+          "text": "* When Pods are being deleted, they are terminated in reverse order, from {N-1..0}."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_20",
+      "question": "What does a Job's backoffLimit control, and what is its default?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/job.md"
+      ],
+      "gold_answer_keywords": [
+        "backoffLimit",
+        "6"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/job.md",
+          "text": "The `.spec.backoffLimit` is set by default to 6, unless the"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_09",
+      "question": "Which Job field sets how many successful completions are needed?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/job.md"
+      ],
+      "gold_answer_keywords": [
+        "completions"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/job.md",
+          "text": "towards the Job's `completions` count."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_10",
+      "question": "How do I run the Pods of a Job in parallel?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/job.md"
+      ],
+      "gold_answer_keywords": [
+        "parallelism"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/job.md",
+          "text": "#### Controlling parallelism"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_11",
+      "question": "How do I make a finished Job clean itself up automatically?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/job.md"
+      ],
+      "gold_answer_keywords": [
+        "ttlSecondsAfterFinished"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/job.md",
+          "text": "ttlSecondsAfterFinished: 100"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_12",
+      "question": "Which Job field limits the total time the Job may run?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/job.md"
+      ],
+      "gold_answer_keywords": [
+        "activeDeadlineSeconds"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/job.md",
+          "text": "activeDeadlineSeconds: 100"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_21",
+      "question": "What are the completion modes of a Job?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/job.md"
+      ],
+      "gold_answer_keywords": [
+        "NonIndexed",
+        "Indexed"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/job.md",
+          "text": "completionMode: NonIndexed"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_22",
+      "question": "What values can a CronJob concurrencyPolicy take?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/cron-jobs.md"
+      ],
+      "gold_answer_keywords": [
+        "Allow",
+        "Forbid",
+        "Replace"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/cron-jobs.md",
+          "text": "* `Forbid`: The CronJob does not allow concurrent runs; if it is time for a new Job run and the"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_23",
+      "question": "What does startingDeadlineSeconds do in a CronJob?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/cron-jobs.md"
+      ],
+      "gold_answer_keywords": [
+        "missed"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/cron-jobs.md",
+          "text": "started immediately. Jobs for the earlier missed schedules are not started."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_13",
+      "question": "How do I suspend a CronJob?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/cron-jobs.md"
+      ],
+      "gold_answer_keywords": [
+        "suspend"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/cron-jobs.md",
+          "text": "you unsuspend the CronJob."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_14",
+      "question": "Which fields set how many finished Jobs a CronJob keeps?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/cron-jobs.md"
+      ],
+      "gold_answer_keywords": [
+        "successfulJobsHistoryLimit",
+        "failedJobsHistoryLimit"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/cron-jobs.md",
+          "text": "The `.spec.successfulJobsHistoryLimit` and `.spec.failedJobsHistoryLimit` fields specify"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_15",
+      "question": "How do I set the time zone of a CronJob schedule?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/cron-jobs.md"
+      ],
+      "gold_answer_keywords": [
+        "timeZone"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/cron-jobs.md",
+          "text": "an specify a time zone for a CronJob by setting `.spec.timeZone` to the name"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_24",
+      "question": "What are typical uses of a DaemonSet?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/daemonset.md"
+      ],
+      "gold_answer_keywords": [
+        "log"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/daemonset.md",
+          "text": "- running a logs collection daemon on every node"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_16",
+      "question": "How do I run a DaemonSet Pod only on some nodes?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/daemonset.md"
+      ],
+      "gold_answer_keywords": [
+        "nodeSelector"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/daemonset.md",
+          "text": "If you specify a `.spec.template.spec.nodeSelector`, then the DaemonSet controller will"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_25",
+      "question": "What does a ReplicaSet guarantee?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/replicaset.md"
+      ],
+      "gold_answer_keywords": [
+        "replica"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/replicaset.md",
+          "text": "## How a ReplicaSet works"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_26",
+      "question": "Should I create ReplicaSets directly or use Deployments?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/replicaset.md"
+      ],
+      "gold_answer_keywords": [
+        "Deployment"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/replicaset.md",
+          "text": "### Deployment (recommended)"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_27",
+      "question": "How does a ReplicaSet know which Pods it owns?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/replicaset.md"
+      ],
+      "gold_answer_keywords": [
+        "selector"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/replicaset.md",
+          "text": "Selector:     tier=frontend"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_28",
+      "question": "What are the Service types in Kubernetes?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "ClusterIP",
+        "NodePort",
+        "LoadBalancer",
+        "ExternalName"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "that route traffic directly to pods as opposed to using node ports. By default, `spec.allocateLoadBalancerNodePorts`"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_29",
+      "question": "What is the default Service type?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "ClusterIP"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "[`ClusterIP`](#type-clusterip)"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_30",
+      "question": "What is the default NodePort range?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "30000",
+        "32767"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "# will allocate a port from a range (default: 30000-32767)"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_31",
+      "question": "What is a headless Service and how do I create one?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "None"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "and you additionally set `.spec.clusterIP` to None."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_32",
+      "question": "What does an ExternalName Service return?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "CNAME"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "* DNS CNAME records for [`type: ExternalName`](#externalname) Services."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_33",
+      "question": "How do Pods discover Services?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "DNS"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "Services by their DNS name."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_34",
+      "question": "What is the default protocol for a Service port?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "TCP"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "publish that TCP listener:"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous_02",
+      "question": "I want to expose my app outside the cluster through a cloud provider load balancer. Which Service type do I use?",
+      "category": "ambiguous",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "LoadBalancer"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "`.status.loadBalancer` field."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_17",
+      "question": "What is the difference between port and targetPort in a Service?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/service.md"
+      ],
+      "gold_answer_keywords": [
+        "targetPort"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/service.md",
+          "text": "# By default and for convenience, the `targetPort` is set to"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_35",
+      "question": "What does an Ingress expose?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/ingress.md"
+      ],
+      "gold_answer_keywords": [
+        "HTTP"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/ingress.md",
+          "text": "for directing HTTP(S) traffic."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_36",
+      "question": "Do I need an Ingress controller for an Ingress to work?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/ingress.md"
+      ],
+      "gold_answer_keywords": [
+        "controller"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/ingress.md",
+          "text": "controllers operate slightly differently."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_37",
+      "question": "What path types does an Ingress support?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/ingress.md"
+      ],
+      "gold_answer_keywords": [
+        "Prefix",
+        "Exact",
+        "ImplementationSpecific"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/ingress.md",
+          "text": "it identically to `Prefix` or `Exact` path types."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_18",
+      "question": "How do I configure TLS for an Ingress?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/ingress.md"
+      ],
+      "gold_answer_keywords": [
+        "tls",
+        "Secret"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/ingress.md",
+          "text": "sure the TLS secret you created came from a certificate that contains a Common"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_38",
+      "question": "What is ingressClassName used for?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/ingress.md"
+      ],
+      "gold_answer_keywords": [
+        "IngressClass"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/ingress.md",
+          "text": "that you define a default IngressClass."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_39",
+      "question": "What is the default backend of an Ingress?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/ingress.md"
+      ],
+      "gold_answer_keywords": [
+        "default backend|defaultBackend"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/ingress.md",
+          "text": "routed to your default backend."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_40",
+      "question": "What types of traffic can a NetworkPolicy control?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/network-policies.md"
+      ],
+      "gold_answer_keywords": [
+        "Ingress",
+        "Egress"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/network-policies.md",
+          "text": "ingress or egress traffic."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_19",
+      "question": "What selectors can be used in a NetworkPolicy from or to rule?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/network-policies.md"
+      ],
+      "gold_answer_keywords": [
+        "podSelector",
+        "namespaceSelector",
+        "ipBlock"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/network-policies.md",
+          "text": "an `ipBlock`, the second via a `namespaceSelector` and the third via a `podSelector`."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_41",
+      "question": "What does the cluster need before NetworkPolicies take effect?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/network-policies.md"
+      ],
+      "gold_answer_keywords": [
+        "plugin"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/network-policies.md",
+          "text": "network plugins and denied by others."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_20",
+      "question": "How do I write a default deny all ingress policy?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/services-networking/network-policies.md"
+      ],
+      "gold_answer_keywords": [
+        "podSelector",
+        "Ingress"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/services-networking/network-policies.md",
+          "text": "### Default deny all ingress traffic"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_42",
+      "question": "What is the size limit of a ConfigMap?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/configmap.md"
+      ],
+      "gold_answer_keywords": [
+        "1 MiB|1MiB"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/configmap.md",
+          "text": "ConfigMap cannot exceed 1 MiB. If you need to store settings that are"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_43",
+      "question": "In what ways can a Pod consume a ConfigMap?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/configmap.md"
+      ],
+      "gold_answer_keywords": [
+        "environment",
+        "volume"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/configmap.md",
+          "text": "in the specified environment variables."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_21",
+      "question": "How do I make a ConfigMap immutable?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/configmap.md"
+      ],
+      "gold_answer_keywords": [
+        "immutable"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/configmap.md",
+          "text": "## Immutable ConfigMaps {#configmap-immutable}"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_44",
+      "question": "When should I use a Secret instead of a ConfigMap?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/configmap.md"
+      ],
+      "gold_answer_keywords": [
+        "confidential"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/configmap.md",
+          "text": "If the data you want to store are confidential, use a"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_22",
+      "question": "What is the binaryData field of a ConfigMap for?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/configmap.md"
+      ],
+      "gold_answer_keywords": [
+        "binaryData"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/configmap.md",
+          "text": "overlap with the keys in the `binaryData` field."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_45",
+      "question": "Are Kubernetes Secrets encrypted by default?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/secret.md"
+      ],
+      "gold_answer_keywords": [
+        "encrypt"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/secret.md",
+          "text": "Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_46",
+      "question": "What is the maximum size of a Secret?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/secret.md"
+      ],
+      "gold_answer_keywords": [
+        "1 MiB|1MiB"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/secret.md",
+          "text": "Individual Secrets are limited to 1MiB in size. This is to discourage creation"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_23",
+      "question": "Which Secret type stores Docker registry credentials?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/secret.md"
+      ],
+      "gold_answer_keywords": [
+        "kubernetes.io/dockerconfigjson"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/secret.md",
+          "text": "This command creates a Secret of type `kubernetes.io/dockerconfigjson`."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_24",
+      "question": "Which Secret type holds a TLS certificate and key?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/secret.md"
+      ],
+      "gold_answer_keywords": [
+        "kubernetes.io/tls"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/secret.md",
+          "text": "The `kubernetes.io/tls` Secret type is for storing"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_47",
+      "question": "What is the default Secret type?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/secret.md"
+      ],
+      "gold_answer_keywords": [
+        "Opaque"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/secret.md",
+          "text": "empty-secret   Opaque   0      2m6s"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_25",
+      "question": "Which Secret type holds service account tokens?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/secret.md"
+      ],
+      "gold_answer_keywords": [
+        "kubernetes.io/service-account-token"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/secret.md",
+          "text": "A `kubernetes.io/service-account-token` type of Secret is used to store a"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous_03",
+      "question": "I need to pull images from a private registry. What do I put in the Pod spec?",
+      "category": "ambiguous",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/containers/images.md",
+        "concepts/configuration/secret.md"
+      ],
+      "gold_answer_keywords": [
+        "imagePullSecrets"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/secret.md",
+          "text": "#### Using imagePullSecrets"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_48",
+      "question": "What does a CPU limit of 500m mean?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/manage-resources-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "0.5|half"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/manage-resources-containers.md",
+          "text": "`500m` CPU represents the roughly same amount of computing power whether that container"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_49",
+      "question": "What happens when a container exceeds its memory limit?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/manage-resources-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "OOM|terminated"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/manage-resources-containers.md",
+          "text": "Last State:     Terminated"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_50",
+      "question": "What happens when a container reaches its CPU limit?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/manage-resources-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "throttl"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/manage-resources-containers.md",
+          "text": "`cpu` limits are enforced by CPU throttling. When a container approaches"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_26",
+      "question": "What resource name is used for local ephemeral storage?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/manage-resources-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "ephemeral-storage"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/manage-resources-containers.md",
+          "text": "* `spec.containers[].resources.limits.ephemeral-storage`"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_51",
+      "question": "What values can imagePullPolicy take?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/containers/images.md"
+      ],
+      "gold_answer_keywords": [
+        "Always",
+        "IfNotPresent",
+        "Never"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/containers/images.md",
+          "text": "However, if the `imagePullPolicy` property of the container is set to `IfNotPresent` or `Never`,"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_52",
+      "question": "What is the default imagePullPolicy when the image tag is latest?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/containers/images.md"
+      ],
+      "gold_answer_keywords": [
+        "Always"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/containers/images.md",
+          "text": "- Set the `imagePullPolicy` of the container to `Always`."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_53",
+      "question": "Why should I avoid the latest image tag?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/containers/images.md"
+      ],
+      "gold_answer_keywords": [
+        "digest|version"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/containers/images.md",
+          "text": "rather than just the image name or digest. Your"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_27",
+      "question": "How can I pin an image to an exact immutable version?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/containers/images.md"
+      ],
+      "gold_answer_keywords": [
+        "digest"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/containers/images.md",
+          "text": "rather than just the image name or digest. Your"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous_04",
+      "question": "My container will not start because the registry cannot be reached. What is going on?",
+      "category": "ambiguous",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/containers/images.md"
+      ],
+      "gold_answer_keywords": [
+        "ImagePullBackOff|ErrImagePull"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/containers/images.md",
+          "text": "state because of `ImagePullBackOff`."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_54",
+      "question": "What access modes can a PersistentVolume have?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/storage/persistent-volumes.md"
+      ],
+      "gold_answer_keywords": [
+        "ReadWriteOnce",
+        "ReadOnlyMany",
+        "ReadWriteMany"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/storage/persistent-volumes.md",
+          "text": "Even if the access modes are specified as ReadWriteOnce, ReadOnlyMany, or ReadWriteMany,"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_55",
+      "question": "What reclaim policies can a PersistentVolume have?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/storage/persistent-volumes.md"
+      ],
+      "gold_answer_keywords": [
+        "Retain",
+        "Delete"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/storage/persistent-volumes.md",
+          "text": "Currently, volumes can either be Retained, Recycled, or Deleted."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_56",
+      "question": "What phases can a PersistentVolume be in?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/storage/persistent-volumes.md"
+      ],
+      "gold_answer_keywords": [
+        "Available",
+        "Bound",
+        "Released",
+        "Failed"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/storage/persistent-volumes.md",
+          "text": "and the volume is considered \"released\". But it is not yet available for"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_57",
+      "question": "What is a StorageClass used for?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/storage/persistent-volumes.md"
+      ],
+      "gold_answer_keywords": [
+        "dynamic"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/storage/persistent-volumes.md",
+          "text": "is to use dynamic provisioning."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_58",
+      "question": "How does a user request storage in Kubernetes?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/storage/persistent-volumes.md"
+      ],
+      "gold_answer_keywords": [
+        "PersistentVolumeClaim"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/storage/persistent-volumes.md",
+          "text": "## PersistentVolumeClaims"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_59",
+      "question": "What are the taint effects?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/taint-and-toleration.md"
+      ],
+      "gold_answer_keywords": [
+        "NoSchedule",
+        "PreferNoSchedule",
+        "NoExecute"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/taint-and-toleration.md",
+          "text": "* Numeric operators work with all taint effects: `NoSchedule`, `PreferNoSchedule`, and `NoExecute`."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_28",
+      "question": "How do I add a taint to a node with kubectl?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/taint-and-toleration.md"
+      ],
+      "gold_answer_keywords": [
+        "kubectl taint"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/taint-and-toleration.md",
+          "text": "kubectl taint nodes node1 key1=value1:NoExecute"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_60",
+      "question": "What operators can a toleration use?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/taint-and-toleration.md"
+      ],
+      "gold_answer_keywords": [
+        "Equal",
+        "Exists"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/taint-and-toleration.md",
+          "text": "In addition to `Equal` and `Exists`, you can use numeric comparison operators"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_61",
+      "question": "What does the NoExecute taint effect do to Pods already running on the node?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/taint-and-toleration.md"
+      ],
+      "gold_answer_keywords": [
+        "evict"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/taint-and-toleration.md",
+          "text": "lifecycle controller evicts the Pods from the node."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_62",
+      "question": "How long can a Pod stay bound to a node with a NoExecute taint it tolerates?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/taint-and-toleration.md"
+      ],
+      "gold_answer_keywords": [
+        "tolerationSeconds"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/taint-and-toleration.md",
+          "text": "with `tolerationSeconds=300`,"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_29",
+      "question": "How do I remove the taint key1=value1:NoSchedule from node1?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/taint-and-toleration.md"
+      ],
+      "gold_answer_keywords": [
+        "NoSchedule-"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/taint-and-toleration.md",
+          "text": "kubectl taint nodes node1 key1=value1:NoSchedule-"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_63",
+      "question": "What is the simplest way to constrain a Pod to nodes with specific labels?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/assign-pod-node.md"
+      ],
+      "gold_answer_keywords": [
+        "nodeSelector"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/assign-pod-node.md",
+          "text": "`nodeSelector` or affinity and anti-affinity rules."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_64",
+      "question": "What are the two types of node affinity?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/assign-pod-node.md"
+      ],
+      "gold_answer_keywords": [
+        "requiredDuringSchedulingIgnoredDuringExecution",
+        "preferredDuringSchedulingIgnoredDuringExecution"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/assign-pod-node.md",
+          "text": "requiredDuringSchedulingIgnoredDuringExecution:"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_30",
+      "question": "How do I bypass the scheduler and place a Pod on a specific node?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/assign-pod-node.md"
+      ],
+      "gold_answer_keywords": [
+        "nodeName"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/assign-pod-node.md",
+          "text": "`nodeName` is a more direct form of node selection than affinity or"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_65",
+      "question": "What is inter-pod anti-affinity used for?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/assign-pod-node.md"
+      ],
+      "gold_answer_keywords": [
+        "anti-affinity"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/assign-pod-node.md",
+          "text": "anti-affinity as follows:"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_66",
+      "question": "What are the node conditions that signal resource pressure?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/node-pressure-eviction.md"
+      ],
+      "gold_answer_keywords": [
+        "MemoryPressure",
+        "DiskPressure",
+        "PIDPressure"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/node-pressure-eviction.md",
+          "text": "kubelet may not observe `MemoryPressure` fast enough, and the OOM killer"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_67",
+      "question": "What is the default hard eviction threshold for memory.available?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/node-pressure-eviction.md"
+      ],
+      "gold_answer_keywords": [
+        "100Mi"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/node-pressure-eviction.md",
+          "text": "- `memory.available<100Mi` (Linux nodes)"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_68",
+      "question": "What is the difference between soft and hard eviction thresholds?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/node-pressure-eviction.md"
+      ],
+      "gold_answer_keywords": [
+        "grace"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/node-pressure-eviction.md",
+          "text": "not specify a grace period."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_31",
+      "question": "How do I limit the total CPU requested in a namespace?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/policy/resource-quotas.md"
+      ],
+      "gold_answer_keywords": [
+        "requests.cpu"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/policy/resource-quotas.md",
+          "text": "requests.cpu             0     1"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_69",
+      "question": "What happens when creating a resource would exceed the namespace quota?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/policy/resource-quotas.md"
+      ],
+      "gold_answer_keywords": [
+        "403"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/policy/resource-quotas.md",
+          "text": "status code `403 Forbidden`. The error includes a message explaining the constraint that would have been violated."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_32",
+      "question": "How do I limit the number of Pods in a namespace?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/policy/resource-quotas.md"
+      ],
+      "gold_answer_keywords": [
+        "pods"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/policy/resource-quotas.md",
+          "text": "resourcequota/pods-low created"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_70",
+      "question": "What are the scopes available in a ResourceQuota?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/policy/resource-quotas.md"
+      ],
+      "gold_answer_keywords": [
+        "BestEffort",
+        "Terminating"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/policy/resource-quotas.md",
+          "text": "### Terminating Pods scope {#quota-scope-terminating}"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_71",
+      "question": "What are the three kinds of probes a kubelet can run?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md"
+      ],
+      "gold_answer_keywords": [
+        "liveness",
+        "readiness",
+        "startup"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+          "text": "title: Configure Liveness, Readiness and Startup Probes"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_72",
+      "question": "What happens when a liveness probe fails?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md"
+      ],
+      "gold_answer_keywords": [
+        "restart"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+          "text": "the container has been restarted:"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_73",
+      "question": "What happens to a Pod when its readiness probe fails?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md"
+      ],
+      "gold_answer_keywords": [
+        "endpoint|Service"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+          "text": "reporting that they are not ready does not receive traffic through Kubernetes"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_74",
+      "question": "What is a startup probe for?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md"
+      ],
+      "gold_answer_keywords": [
+        "slow"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+          "text": "## Protect slow starting containers with startup probes {#define-startup-probes}"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous_05",
+      "question": "My app takes two minutes to boot and gets killed before it finishes starting. How do I stop that?",
+      "category": "ambiguous",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md"
+      ],
+      "gold_answer_keywords": [
+        "startup probe|startupProbe"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md",
+          "text": "`initialDelaySeconds` or a `startupProbe`."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_33",
+      "question": "How do I find out why a Pod is stuck in Pending?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/debug/debug-application/debug-pods.md"
+      ],
+      "gold_answer_keywords": [
+        "describe"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/debug/debug-application/debug-pods.md",
+          "text": "kubectl describe pods ${POD_NAME}"
+        }
+      ]
+    },
+    {
+      "id": "multi_hop_02",
+      "question": "If a Pod is stuck in ImagePullBackOff, what command should I run to see the underlying event?",
+      "category": "multi_hop",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/debug/debug-application/debug-pods.md",
+        "concepts/containers/images.md"
+      ],
+      "gold_answer_keywords": [
+        "describe"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/debug/debug-application/debug-pods.md",
+          "text": "kubectl describe pods ${POD_NAME}"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_34",
+      "question": "How do I run a command inside a running container?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/debug/debug-application/debug-running-pod.md"
+      ],
+      "gold_answer_keywords": [
+        "kubectl exec"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/debug/debug-application/debug-running-pod.md",
+          "text": "kubectl exec -it cassandra -- sh"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_75",
+      "question": "How do I debug a container that has no shell or debugging tools?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/debug/debug-application/debug-running-pod.md"
+      ],
+      "gold_answer_keywords": [
+        "ephemeral"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/debug/debug-application/debug-running-pod.md",
+          "text": "name: debug-ephemeralcontainers"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_35",
+      "question": "How do I look at the logs of the previous instance of a crashed container?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/debug/debug-application/debug-running-pod.md"
+      ],
+      "gold_answer_keywords": [
+        "--previous"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/debug/debug-application/debug-running-pod.md",
+          "text": "kubectl logs ${POD_NAME} -c ${CONTAINER_NAME} --previous"
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_36",
+      "question": "How do I debug a Pod by creating a copy of it?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "tasks/debug/debug-application/debug-running-pod.md"
+      ],
+      "gold_answer_keywords": [
+        "--copy-to"
+      ],
+      "gold_evidence": [
+        {
+          "file": "tasks/debug/debug-application/debug-running-pod.md",
+          "text": "kubectl debug myapp --copy-to=myapp-debug --set-image=*=ubuntu"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_76",
+      "question": "What does the Horizontal Pod Autoscaler scale on by default?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/autoscaling/horizontal-pod-autoscale.md"
+      ],
+      "gold_answer_keywords": [
+        "CPU"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/autoscaling/horizontal-pod-autoscale.md",
+          "text": "CPU utilization, average memory utilization, or any other custom metric you specify."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_77",
+      "question": "What is the formula the HPA uses to compute the desired replicas?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/autoscaling/horizontal-pod-autoscale.md"
+      ],
+      "gold_answer_keywords": [
+        "desiredReplicas"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/autoscaling/horizontal-pod-autoscale.md",
+          "text": "of scaling up if one or more metrics give a `desiredReplicas` greater than"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_78",
+      "question": "What must be installed for the HPA to use resource metrics?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/autoscaling/horizontal-pod-autoscale.md"
+      ],
+      "gold_answer_keywords": [
+        "Metrics Server"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/autoscaling/horizontal-pod-autoscale.md",
+          "text": "usually provided by an add-on named Metrics Server, which needs to be launched separately."
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_79",
+      "question": "How often does the HPA controller run by default?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/autoscaling/horizontal-pod-autoscale.md"
+      ],
+      "gold_answer_keywords": [
+        "15 seconds"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/autoscaling/horizontal-pod-autoscale.md",
+          "text": "(and the default interval is 15 seconds)."
+        }
+      ]
+    },
+    {
+      "id": "table_or_code_37",
+      "question": "How do I create an HPA from the command line?",
+      "category": "table_or_code",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/autoscaling/horizontal-pod-autoscale.md"
+      ],
+      "gold_answer_keywords": [
+        "kubectl autoscale"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/autoscaling/horizontal-pod-autoscale.md",
+          "text": "For instance, executing `kubectl autoscale rs foo --min=2 --max=5 --cpu=80%`"
+        }
+      ]
+    },
+    {
+      "id": "simple_factual_80",
+      "question": "What is the default scale-down stabilization window of the HPA?",
+      "category": "simple_factual",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/autoscaling/horizontal-pod-autoscale.md"
+      ],
+      "gold_answer_keywords": [
+        "300"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/autoscaling/horizontal-pod-autoscale.md",
+          "text": "stabilizationWindowSeconds: 300"
+        }
+      ]
+    },
+    {
+      "id": "multi_hop_03",
+      "question": "Which controller should I use for a stateless web app and which for a database that needs stable identity?",
+      "category": "multi_hop",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/deployment.md",
+        "concepts/workloads/controllers/statefulset.md"
+      ],
+      "gold_answer_keywords": [
+        "Deployment",
+        "StatefulSet"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/deployment.md",
+          "text": "Do not overlap labels or selectors with other controllers (including other Deployments and StatefulSets). Kubernetes doesn't stop you from overlapping, and if multiple controllers have overlapping selectors those controllers might conflict and behave unexpectedly."
+        }
+      ]
+    },
+    {
+      "id": "multi_hop_04",
+      "question": "How do I keep Pods spread across nodes and still survive voluntary node drains?",
+      "category": "multi_hop",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/scheduling-eviction/assign-pod-node.md",
+        "concepts/workloads/pods/disruptions.md"
+      ],
+      "gold_answer_keywords": [
+        "topology|anti-affinity",
+        "PodDisruptionBudget"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/scheduling-eviction/assign-pod-node.md",
+          "text": "anti-affinity as follows:"
+        }
+      ]
+    },
+    {
+      "id": "multi_hop_05",
+      "question": "How do I run a batch job on a schedule and delete the finished Job Pods automatically?",
+      "category": "multi_hop",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/workloads/controllers/cron-jobs.md",
+        "concepts/workloads/controllers/job.md"
+      ],
+      "gold_answer_keywords": [
+        "CronJob",
+        "ttlSecondsAfterFinished"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/workloads/controllers/cron-jobs.md",
+          "text": "## Writing a CronJob spec"
+        }
+      ]
+    },
+    {
+      "id": "multi_hop_06",
+      "question": "How are a Pod's memory requests and limits set, and what kills a container that exceeds the limit?",
+      "category": "multi_hop",
+      "expected_answerable": true,
+      "gold_source_substrings": [
+        "concepts/configuration/manage-resources-containers.md"
+      ],
+      "gold_answer_keywords": [
+        "limits",
+        "OOM|terminated"
+      ],
+      "gold_evidence": [
+        {
+          "file": "concepts/configuration/manage-resources-containers.md",
+          "text": "`memory` limits are enforced by the kernel with out of memory (OOM) kills. When"
+        }
+      ]
+    },
+    {
+      "id": "unanswerable_01",
       "question": "What was the company's Q3 revenue last year?",
       "category": "unanswerable",
       "expected_answerable": false,
       "gold_source_substrings": [],
-      "gold_answer_keywords": []
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "revenue"
+      ]
+    },
+    {
+      "id": "unanswerable_02",
+      "question": "How do I configure Istio mutual TLS between services?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "Istio"
+      ]
+    },
+    {
+      "id": "unanswerable_04",
+      "question": "How do I set up Prometheus alerting rules for Pod restarts?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "alertmanager",
+        "Alertmanager"
+      ]
+    },
+    {
+      "id": "unanswerable_05",
+      "question": "How do I enable Kubernetes audit logging?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "audit-policy",
+        "audit policy"
+      ]
+    },
+    {
+      "id": "unanswerable_06",
+      "question": "What is the pricing of Amazon EKS?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "EKS"
+      ]
+    },
+    {
+      "id": "unanswerable_07",
+      "question": "How do I write a Terraform module for a GKE cluster?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "Terraform"
+      ]
+    },
+    {
+      "id": "unanswerable_08",
+      "question": "How do I configure Docker Swarm overlay networks?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "Swarm"
+      ]
+    },
+    {
+      "id": "unanswerable_09",
+      "question": "How do I install Argo CD for GitOps deployments?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "Argo"
+      ]
+    },
+    {
+      "id": "unanswerable_10",
+      "question": "How do I set up multi-cluster federation with Karmada?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "Karmada"
+      ]
+    },
+    {
+      "id": "unanswerable_11",
+      "question": "How do I back up etcd with etcdctl snapshot save?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "snapshot save"
+      ]
+    },
+    {
+      "id": "unanswerable_12",
+      "question": "How do I configure a gVisor sandbox runtime class?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "gVisor"
+      ]
+    },
+    {
+      "id": "unanswerable_13",
+      "question": "How do I create a ClusterRoleBinding that gives read-only access?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "ClusterRoleBinding"
+      ]
+    },
+    {
+      "id": "unanswerable_14",
+      "question": "How do I upgrade a cluster from 1.28 to 1.29 with kubeadm upgrade apply?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "kubeadm upgrade"
+      ]
+    },
+    {
+      "id": "unanswerable_15",
+      "question": "Which CNI plugin has the best throughput on 100 Gbit networks?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "100 Gbit",
+        "throughput benchmark"
+      ]
+    },
+    {
+      "id": "unanswerable_17",
+      "question": "What is the maximum number of nodes Kubernetes supports in one cluster?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "5000 nodes",
+        "5,000 nodes"
+      ]
+    },
+    {
+      "id": "unanswerable_18",
+      "question": "How do I configure Linkerd service mesh retries?",
+      "category": "unanswerable",
+      "expected_answerable": false,
+      "gold_source_substrings": [],
+      "gold_answer_keywords": [],
+      "absent_terms": [
+        "Linkerd"
+      ]
     }
   ]
 }
