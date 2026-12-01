@@ -117,10 +117,12 @@ def answer_once(query: str, retriever, reranker, llm_client, **search_kwargs) ->
         elif event["type"] == "refused":
             result["refused"] = True
             text = event["text"]
+            result["usage"] = {"input_tokens": 0, "output_tokens": 0}  # LLM never called
         elif event["type"] == "done":
             text = event["text"]
             result["citations"] = event["citations"]
             result["hallucinated_ids"] = event["hallucinated_ids"]
+            result["usage"] = getattr(llm_client, "last_usage", None)
     result["text"] = text
     result["retrieved_chunks"] = chunks_used
     return result

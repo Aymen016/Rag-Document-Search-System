@@ -63,3 +63,10 @@ def test_refusal_summary():
     assert s["refusal_precision"] == 0.5
     assert s["refusal_recall"] == 0.5
     assert s["false_refusal_rate"] == 0.5
+
+
+def test_cost_usd():
+    usage = {"input_tokens": 2_000_000, "output_tokens": 500_000}
+    assert metrics.cost_usd(usage, 0.15, 0.75) == 0.3 + 0.375
+    assert metrics.cost_usd({"input_tokens": 0, "output_tokens": 0}, 0.15, 0.75) == 0.0
+    assert metrics.cost_usd(None, 0.15, 0.75) is None

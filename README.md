@@ -243,6 +243,12 @@ The run writes `eval/results.json` (per question) and `eval/results.md`
 cutoff: vector only, hybrid (BM25 + vector with RRF), and hybrid plus
 cross-encoder rerank.
 
+An **ablation table** removes one component at a time from the full pipeline
+(BM25, vector search, the reranker) and shows the change in Recall@5, MRR and
+nDCG. A second ablation turns off the **confidence guardrail**: every question
+the guardrail refused is re-asked with the same chunks, so refusal precision,
+correctness and cost can be compared with and without it.
+
 **Metrics**
 
 - **Recall@5, Recall@10**: share of answerable questions where a chunk from a
@@ -260,6 +266,10 @@ cross-encoder rerank.
   cited evidence is the right page.
 - **Latency**: retrieval p50 and p95 per stage, and end-to-end p50 and p95
   (retrieval, rerank and generation) for the final stage.
+- **Cost per query**: input and output tokens reported by the LLM provider,
+  priced with `LLM_PRICE_INPUT_PER_MTOK` / `LLM_PRICE_OUTPUT_PER_MTOK` (USD per
+  million tokens, default 0 for a free tier). Guardrail refusals never call the
+  LLM, so they count as $0 in the average.
 
 **Results**
 
@@ -274,8 +284,8 @@ _Not published yet. Run the commands above and paste `eval/results.md` here._
   right page was retrieved, not that the right paragraph was.
 - The corpus is Markdown only. The loaders also handle PDF, HTML, CSV and JSONL,
   but those formats are not part of this evaluation.
-- Cost per query is not measured. The default stack is local retrieval plus one
-  hosted LLM call per answer.
+- Cost covers the hosted LLM call only. Embeddings and reranking run locally
+  and are not priced.
 
 ## API reference
 
