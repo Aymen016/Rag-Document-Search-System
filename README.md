@@ -352,6 +352,15 @@ rag-docs/
 </tr>
 </table>
 
+## Reliability and logging
+
+- **Timeouts and retries.** Provider SDK clients use `LLM_TIMEOUT_SECONDS` (30) and `LLM_MAX_RETRIES` (3), which the SDKs apply with exponential backoff on 429, 5xx and connection errors. The Gemini client does not set these.
+- **Graceful degradation.** If the LLM is down or times out, `/chat` sends an `error` event after the retrieved sources, and the UI shows a plain message instead of hanging. A retrieval failure does the same. The eval harness treats these as exceptions so it retries instead of scoring an error message.
+- **Logs.** One JSON line per event on stderr (`LOG_FORMAT=text` for plain lines). `chat_answered` records retrieval and LLM latency, top rerank score, citation counts and token usage; `chat_refused`, `llm_failed` and `retrieval_failed` cover the other outcomes.
+- **Request IDs.** `X-Request-ID` is accepted or generated, appears in every log line for that request, and is returned in the response header.
+
+Not measured yet: latency under load, and behaviour with real provider outages (tested with fakes only).
+
 ## Known limitations
 
 - **Scanned / image-only PDFs are skipped and logged**, not OCR'd. Wire in

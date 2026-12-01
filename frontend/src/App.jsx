@@ -153,6 +153,8 @@ export default function App() {
           });
         } else if (event.type === "refused") {
           patchLastMessage({ content: event.text, refused: true, streaming: false });
+        } else if (event.type === "error") {
+          patchLastMessage({ content: event.text, streaming: false });
         } else if (event.type === "done") {
           patchLastMessage({ citations: event.citations, streaming: false });
         }

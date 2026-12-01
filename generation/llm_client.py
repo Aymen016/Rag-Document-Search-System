@@ -36,7 +36,11 @@ class GroqClient(LLMClient):
                 "GROQ_API_KEY not set in .env — get a free key at "
                 "https://console.groq.com/keys (no card required)"
             )
-        self.client = Groq(api_key=config.GROQ_API_KEY)
+        self.client = Groq(
+            api_key=config.GROQ_API_KEY,
+            timeout=config.LLM_TIMEOUT_SECONDS,
+            max_retries=config.LLM_MAX_RETRIES,
+        )
         self.model = config.GROQ_MODEL
 
     def stream(self, messages, temperature: float = 0.0) -> Iterator[str]:
@@ -95,7 +99,11 @@ class OpenAIClient(LLMClient):
 
         if not config.OPENAI_API_KEY:
             raise RuntimeError("OPENAI_API_KEY not set in .env")
-        self.client = OpenAI(api_key=config.OPENAI_API_KEY)
+        self.client = OpenAI(
+            api_key=config.OPENAI_API_KEY,
+            timeout=config.LLM_TIMEOUT_SECONDS,
+            max_retries=config.LLM_MAX_RETRIES,
+        )
         self.model = config.OPENAI_MODEL
 
     def stream(self, messages, temperature: float = 0.0) -> Iterator[str]:
@@ -122,7 +130,11 @@ class AnthropicClient(LLMClient):
 
         if not config.ANTHROPIC_API_KEY:
             raise RuntimeError("ANTHROPIC_API_KEY not set in .env")
-        self.client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+        self.client = anthropic.Anthropic(
+            api_key=config.ANTHROPIC_API_KEY,
+            timeout=config.LLM_TIMEOUT_SECONDS,
+            max_retries=config.LLM_MAX_RETRIES,
+        )
         self.model = config.ANTHROPIC_MODEL
 
     def stream(self, messages, temperature: float = 0.0) -> Iterator[str]:
