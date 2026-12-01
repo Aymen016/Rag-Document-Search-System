@@ -76,6 +76,8 @@ the generation LLM by editing `.env`; nothing downstream changes.
 
 ## Architecture
 
+Component table and decision records: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/adr/](docs/adr/).
+
 ```mermaid
 flowchart LR
     subgraph Ingestion
