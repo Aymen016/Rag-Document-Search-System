@@ -14,10 +14,12 @@ via answer_once).
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Iterator
 
 import config
 from generation.prompts import build_messages
+from observability import log_event
 
 CITATION_RE = re.compile(r"\[(\d+)\]")
 # Some models (notably Groq's gpt-oss) fall back to their own built-in
@@ -25,6 +27,10 @@ CITATION_RE = re.compile(r"\[(\d+)\]")
 # system prompt asks for. Recognized here too so citation verification still
 # works even when a model ignores the instructed format.
 ALT_CITATION_RE = re.compile(r"【(\d+)[^】]*】")
+
+SERVICE_UNAVAILABLE = (
+    "The answer service is unavailable right now. Please try again in a moment."
+)
 
 NO_CONFIDENT_ANSWER = (
     "I don't have enough information in these documents to answer that."
@@ -87,21 +93,49 @@ def generate_answer(
       {"type": "refused", "reason": "low_confidence"}  - instead of the above,
                                                           if the guardrail trips
     """
-    chunks = retrieve_and_rerank(query, retriever, reranker, **search_kwargs)
+    t0 = time.perf_counter()
+    try:
+        chunks = retrieve_and_rerank(query, retriever, reranker, **search_kwargs)
+    except Exception as exc:
+        log_event("retrieval_failed", level=40, error=f"{type(exc).__name__}: {exc}")
+        yield {"type": "error", "reason": "retrieval_failed", "text": SERVICE_UNAVAILABLE}
+        return
+    retrieval_ms = round((time.perf_counter() - t0) * 1000, 1)
     yield {"type": "chunks", "chunks": chunks}
 
-    if _top_score(chunks) < config.CONFIDENCE_THRESHOLD:
+    top_score = _top_score(chunks)
+    if top_score < config.CONFIDENCE_THRESHOLD:
+        log_event("chat_refused", reason="low_confidence", top_score=round(top_score, 4),
+                  retrieval_ms=retrieval_ms, chunks=len(chunks))
         yield {"type": "refused", "reason": "low_confidence", "text": NO_CONFIDENT_ANSWER}
         return
 
     messages = build_messages(query, chunks, history=history)
     full_text = []
-    for token in llm_client.stream(messages):
-        full_text.append(token)
-        yield {"type": "token", "text": token}
+    t1 = time.perf_counter()
+    try:
+        for token in llm_client.stream(messages):
+            full_text.append(token)
+            yield {"type": "token", "text": token}
+    except Exception as exc:
+        # Provider down or timed out after the SDK's own retries. The retrieved
+        # sources were already sent, so the user still sees what was found.
+        log_event("llm_failed", level=40, error=f"{type(exc).__name__}: {exc}",
+                  retrieval_ms=retrieval_ms, partial_chars=len("".join(full_text)))
+        yield {"type": "error", "reason": "llm_unavailable", "text": SERVICE_UNAVAILABLE}
+        return
+    llm_ms = round((time.perf_counter() - t1) * 1000, 1)
 
     text = "".join(full_text)
     verification = verify_citations(text, chunks)
+    usage = getattr(llm_client, "last_usage", None) or {}
+    log_event(
+        "chat_answered",
+        retrieval_ms=retrieval_ms, llm_ms=llm_ms, top_score=round(top_score, 4),
+        chunks=len(chunks), citations=len(verification["citations"]),
+        hallucinated_citations=len(verification["hallucinated_ids"]),
+        input_tokens=usage.get("input_tokens"), output_tokens=usage.get("output_tokens"),
+    )
     yield {"type": "done", "text": text, **verification}
 
 
@@ -114,6 +148,10 @@ def answer_once(query: str, retriever, reranker, llm_client, **search_kwargs) ->
     for event in generate_answer(query, retriever, reranker, llm_client, **search_kwargs):
         if event["type"] == "chunks":
             chunks_used = event["chunks"]
+        elif event["type"] == "error":
+            # Let callers (the eval harness retries on exceptions) see failures
+            # instead of scoring an error message as if it were an answer.
+            raise RuntimeError(f"generation failed: {event['reason']}")
         elif event["type"] == "refused":
             result["refused"] = True
             text = event["text"]

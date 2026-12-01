@@ -10,6 +10,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000
  *   {type: "token", text: "..."}
  *   {type: "done", text, citations, hallucinated_ids}
  *   {type: "refused", reason, text}
+ *   {type: "error", reason, text}   (retrieval or LLM unavailable)
  */
 export async function streamChat({ query, history = [], docTitle = null }, onEvent, { signal } = {}) {
   const response = await fetch(`${API_BASE_URL}/chat`, {

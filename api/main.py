@@ -28,10 +28,27 @@ import config
 from generation.answer import generate_answer
 from generation.llm_client import get_llm_client
 from ingest.pipeline import run as run_pipeline
+from observability import configure_logging, log_event, new_request_id, request_id_var
 from retrieval.rerank import get_reranker
 from retrieval.search import HybridRetriever, build_index
 
+configure_logging()
+
 app = FastAPI(title="RAG over Messy Technical Docs")
+
+
+@app.middleware("http")
+async def request_id_middleware(request, call_next):
+    """Give every request an ID (or reuse X-Request-ID) for log correlation."""
+    request_id = request.headers.get("x-request-id") or new_request_id()
+    token = request_id_var.set(request_id)
+    try:
+        response = await call_next(request)
+    finally:
+        request_id_var.reset(token)
+    response.headers["X-Request-ID"] = request_id
+    return response
+
 
 # Any localhost port — Vite defaults to 5173 but falls back to 5174+ when that
 # port is taken. Add your deployed frontend origin here too once you have one.
@@ -153,7 +170,12 @@ async def chat(req: ChatRequest):
     history = [m.model_dump() for m in req.history] if req.history else None
     search_kwargs = {"doc_title": req.doc_title} if req.doc_title else {}
 
+    request_id = request_id_var.get()
+
     def sse_stream():
+        # The stream is iterated in a worker thread, which does not inherit the
+        # request's context, so set the ID again here.
+        request_id_var.set(request_id)
         for event in generate_answer(
             req.query, retriever, reranker, llm_client, history=history, **search_kwargs
         ):
@@ -197,3 +219,11 @@ async def feedback(req: FeedbackRequest):
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception(request, exc):
+    from fastapi.responses import JSONResponse
+
+    log_event("unhandled_error", level=40, path=request.url.path, error=f"{type(exc).__name__}: {exc}")
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
